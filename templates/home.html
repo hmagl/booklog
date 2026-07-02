@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>booklog</title>
+</head>
+<body>
+
+    <style>
+
+
+        body {
+            background-color: #008080; 
+            font-family: "MS Sans Serif", "Arial", sans-serif;
+            color: #000;
+            padding: 5px;
+        }
+        
+        .title-bar {
+            background: linear-gradient(90deg, #000080, #1084d0);
+            color: white;
+            padding: 2px 5px;
+            height: 20px; 
+            font-weight: bold;
+            font-size: 14px; 
+            display: flex;
+            align-items: center; 
+            justify-content: space-between;
+        }
+
+        .title-bar h1 {
+            margin: 0; 
+            font-size: inherit;
+            font-weight: bold;
+        }
+
+        button {
+            background-color: #c0c0c0;
+            border: 2px solid;
+            border-color: #ffffff #000000 #000000 #ffffff;
+            padding: 2px 10px;
+            cursor: pointer;
+        }
+
+        button:active {
+            border-color: #000000 #ffffff #ffffff #000000;
+        }
+
+        input {
+            border: 2px inset #ffffff;
+            background: #ffffff;
+            padding: 2px;
+        }
+
+        .window {
+            background-color: #c0c0c0;
+            border: 2px solid;
+            border-color: #ffffff #000000 #000000 #ffffff;
+            padding: 3px;
+            height: 10em;
+        }
+
+        .bottom {
+            position: absolute;
+            width: 1450px;
+            height: 30px;
+            padding: 5px;
+            display: flex;
+            align-items: center;
+            bottom: 0;
+        }
+
+        .menu-box {
+            margin: auto;
+        }
+
+        #book-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            list-style: none;
+        }
+
+        /* Estilo do card (o item da lista) */
+        #book-list li {
+            background-color: #c0c0c0;
+            border: 2px solid;
+            border-color: #ffffff #000000 #000000 #ffffff;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        /* Ajuste dos botões dentro dos cards */
+        #book-list li div {
+            display: flex;
+            gap: 5px;
+            margin-top: auto;
+        }
+
+
+    </style>
+
+    <div class="window">
+        <div class="title-bar">
+            <h1>booklog</h1>
+        </div>
+    
+        <div class="menu-box">
+            <input class="input" type="text" id="title" placeholder="title">
+            <input type="number" id="rating" placeholder="Rating (0-5)" min="0" max="5">
+            <br>
+            <input class="input" style="height:5em;" type="text" id="description" placeholder="description">
+            <br>
+            <input type="text" id="image_url" placeholder="URL da capa (ex: https://site.com/foto.jpg)">
+            <button class="button" onclick="addBook()">Add a book</button>
+        </div>
+    </div>
+
+
+    <ul id="book-list"></ul>
+
+    <div class="window bottom">
+        <button><a href="https://github.com/hmagl">hovy magl</a></button>
+    </div>
+
+    <script>
+        async function loadBooks() {
+            const res = await fetch('/books');
+            const books = await res.json();
+            const list = document.getElementById('book-list');
+            list.innerHTML = '';
+            
+            books.forEach(book => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <img src="${book.image_url}" alt="Capa" style="width:100%; height:150px; object-fit:cover; border: 2px inset white;">
+                    <strong>${book.title}</strong>
+                    <p>${book.description}</p>
+                    <span>Rating: ${book.rating}/5</span>
+                    <div>
+                        <button onclick="editBook(${book.id})">Editar</button>
+                        <button onclick="deleteBook(${book.id})">Deletar</button>
+                    </div>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+        
+        async function addBook() {
+            const title = document.getElementById('title').value;
+            const description = document.getElementById('description').value;
+            const rating = document.getElementById('rating').value;
+            const image_url = document.getElementById('image_url').value; // Novo campo
+            
+            await fetch('/books/add', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({title, description, rating, image_url})
+            });
+            loadBooks();
+        }
+
+        
+        async function deleteBook(id) {
+            await fetch(`/books/delete/${id}`, { method: 'DELETE' });
+            loadBooks();
+        }
+
+        
+        async function editBook(id) {
+            const title = prompt("Novo título:");
+            const description = prompt("Nova descrição:");
+            
+            await fetch(`/books/edit/${id}`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({title, description})
+            });
+            loadBooks();
+        }
+
+        loadBooks();
+    </script>
+</body>
+</html>
